@@ -209,6 +209,22 @@ Nas Edge Functions recentes:
 - `media-cleanup`: média aproximada de 2,80 s e máximo de 3,86 s;
 - amostra sem respostas de erro.
 
+### 4.4 Advisors do Supabase
+
+O advisor de performance retornou 65 itens informativos: 64 índices ainda não usados e
+um aviso de que o Auth está configurado com teto absoluto de dez conexões. Índice não
+usado não deve ser removido automaticamente; primeiro é preciso medir a janela atual e
+identificar índices recém-criados ou destinados a fluxos pouco frequentes.
+
+O advisor de segurança retornou:
+
+- duas tabelas com RLS e nenhuma policy (`gym_place_external_refs` e
+  `push_delivery_logs`), o que pode ser deny-all intencional, mas requer validação de
+  grants e acesso backend;
+- dez funções `SECURITY DEFINER` executáveis por `authenticated`. Várias são RPCs
+  self-service intencionais, portanto não se deve revogar em lote. Cada uma precisa de
+  auditoria de `auth.uid()`, ownership, `search_path` e grants.
+
 ## 5. Storage e mídia
 
 | Classe | Objetos | Volume | p50 | p95 | Máximo |
@@ -256,8 +272,9 @@ Esse é o risco P0 de escala. A meta deve ser:
   global;
 - no máximo 4–8 operações para entregar o shell/feed útil.
 
-O plano Pro inclui franquia de 500 conexões Realtime de pico; ultrapassar isso tem
-cobrança adicional e limites operacionais precisam ser confirmados antes do teste.
+O plano Pro inclui [franquia de 500 conexões Realtime de
+pico](https://supabase.com/docs/guides/realtime/pricing); ultrapassar isso tem cobrança
+adicional e limites operacionais precisam ser confirmados antes do teste.
 
 ## 7. Mudanças necessárias antes do teste de 1.000
 
@@ -303,7 +320,10 @@ cobrança adicional e limites operacionais precisam ser confirmados antes do tes
 - confirmação de plano, spend cap, quotas Realtime e budget;
 - autorização prévia para qualquer carga volumétrica na Vercel.
 
-Supabase recomenda carga em staging com ferramentas como k6. A política da Vercel
+O [checklist de produção do
+Supabase](https://supabase.com/docs/guides/deployment/going-into-prod) recomenda carga
+em staging com ferramentas como k6. A [política de load testing da
+Vercel](https://vercel.com/kb/guide/what-s-vercel-s-policy-regarding-load-testing-deployments)
 permite load test volumétrico apenas em Enterprise ou mediante coordenação comercial;
 portanto o teste não deve apontar para produção nem ser executado sem aprovação.
 
