@@ -21,3 +21,28 @@ export function moveMediaItem<T>(items: T[], from: number, to: number): T[] {
   next.splice(to, 0, moved);
   return next;
 }
+
+/**
+ * Em qual posição o item arrastado cai, dado o X do ponteiro e os centros
+ * horizontais das miniaturas.
+ *
+ * Pura de propósito: em jsdom `getBoundingClientRect` devolve zeros, então a
+ * decisão fica aqui (testável) e o componente só mede e repassa.
+ *
+ * Usa `<` na comparação para que o meio exato do caminho fique na miniatura
+ * anterior — com `<=` a posição oscilaria entre duas enquanto o dedo parasse
+ * bem no meio.
+ */
+export function resolveDropIndex(centers: number[], pointerX: number): number {
+  if (centers.length === 0) return 0;
+  let best = 0;
+  let bestDistance = Math.abs(pointerX - centers[0]);
+  for (let i = 1; i < centers.length; i++) {
+    const distance = Math.abs(pointerX - centers[i]);
+    if (distance < bestDistance) {
+      best = i;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}

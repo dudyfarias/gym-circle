@@ -3,6 +3,10 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
+  // Sem isto o vitest resolve react e react-dom por caminhos diferentes
+  // (ESM/CJS) e todo componente com hook falha com "Invalid hook call",
+  // mesmo havendo uma única cópia instalada.
+  resolve: { dedupe: ["react", "react-dom"] },
   test: {
     // Ambiente `node` continua sendo o padrão: os testes de lógica pura (a
     // grande maioria) não precisam de DOM e ficam bem mais rápidos sem ele.

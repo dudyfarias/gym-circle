@@ -1,7 +1,9 @@
 "use client";
 
+import { useRef, useState } from "react";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { resolveDropIndex } from "./mediaOrder";
 
 export const MEDIA_CAPTION_MAX = 300;
 
@@ -43,6 +45,45 @@ export function MediaCaptionStrip({
   onCaptionChange,
   onReorder,
 }: MediaCaptionStripProps) {
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
+  const thumbRefs = useRef<Array<HTMLDivElement | null>>([]);
+  // Um arrasto termina em pointerup, que também dispara click. Sem esta
+  // trava, soltar a miniatura no lugar novo TAMBÉM trocaria a legenda em
+  // edição — dois efeitos para um gesto só.
+  const suppressClick = useRef(false);
+
+  function centers() {
+    return thumbRefs.current.map((el) => {
+      if (!el) return 0;
+      const rect = el.getBoundingClientRect();
+      return rect.left + rect.width / 2;
+    });
+  }
+
+  function handlePointerDown(index: number, event: React.PointerEvent) {
+    // Só arrasto primário: um clique com o botão direito não deve pegar.
+    if (event.button !== 0 && event.pointerType === "mouse") return;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    setDragFrom(index);
+    setDragOver(index);
+  }
+
+  function handlePointerMove(event: React.PointerEvent) {
+    if (dragFrom === null) return;
+    const target = resolveDropIndex(centers(), event.clientX);
+    if (target !== dragOver) setDragOver(target);
+    if (target !== dragFrom) suppressClick.current = true;
+  }
+
+  function handlePointerUp() {
+    if (dragFrom !== null && dragOver !== null && dragOver !== dragFrom) {
+      onReorder(dragFrom, dragOver);
+    }
+    setDragFrom(null);
+    setDragOver(null);
+  }
+
   // Com uma mídia só não há carrossel: nada para ordenar nem para legendar
   // por card.
   if (media.length < 2) return null;
@@ -57,16 +98,39 @@ export function MediaCaptionStrip({
           const hasCaption = Boolean((captions[item.imageUrl] ?? "").trim());
           const isActive = index === activeIndex;
           return (
-            <div className="shrink-0" key={`${item.imageUrl}-${index}`}>
+            <div
+              className={`shrink-0 transition-opacity ${
+                dragFrom === index ? "opacity-40" : ""
+              }`}
+              key={`${item.imageUrl}-${index}`}
+              ref={(el) => {
+                thumbRefs.current[index] = el;
+              }}
+            >
               <button
                 aria-current={isActive ? "true" : undefined}
                 aria-label={`mídia ${index + 1} de ${media.length}, ${
                   hasCaption ? "com legenda" : "sem legenda"
                 }`}
-                className={`gc-pressable relative block size-14 overflow-hidden rounded-[12px] border-2 ${
-                  isActive ? "border-[var(--gc-brand)]" : "border-white/10"
+                className={`gc-pressable relative block size-14 touch-none overflow-hidden rounded-[12px] border-2 ${
+                  dragOver === index && dragFrom !== null && dragFrom !== index
+                    ? "border-white"
+                    : isActive
+                      ? "border-[var(--gc-brand)]"
+                      : "border-white/10"
                 }`}
-                onClick={() => onActiveIndexChange(index)}
+                onClick={() => {
+                  // Soltar após arrastar não deve também trocar a seleção.
+                  if (suppressClick.current) {
+                    suppressClick.current = false;
+                    return;
+                  }
+                  onActiveIndexChange(index);
+                }}
+                onPointerCancel={handlePointerUp}
+                onPointerDown={(event) => handlePointerDown(index, event)}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
                 type="button"
               >
                 <Image
