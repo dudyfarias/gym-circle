@@ -873,6 +873,7 @@ export function createSocialActions(
             mediaDurationSeconds: input.mediaDurationSeconds ?? null,
             blurDataUrl: input.blurDataUrl ?? null,
             caption: input.caption,
+            captionMode: input.captionMode,
             gymId: input.gymId ?? null,
             workoutType: input.workoutType ?? null,
             // Sprint 13 — carrossel + tags. media[] (>1) vira post_media; o
@@ -1094,6 +1095,7 @@ export function createSocialActions(
         try {
           await services.posts.updateSocialDetails(postId, {
             caption: input.caption,
+            captionMode: input.captionMode,
             workoutTypes,
             gymId: input.gymId ?? null,
             media: input.media,

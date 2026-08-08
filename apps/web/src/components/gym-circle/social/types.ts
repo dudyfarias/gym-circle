@@ -600,6 +600,7 @@ export type CreateWorkoutPostInput = {
   // Sprint 13 — carrossel: lista ordenada COMPLETA (item 0 = capa = imageUrl
   // abaixo). >1 vira post_media. Ausente/1 = post single.
   media?: PostMediaItem[];
+  captionMode?: "single" | "per_media";
   gymName?: string;
   gymId?: string | null;
   imageUrl: string;

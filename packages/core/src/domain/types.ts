@@ -1,3 +1,4 @@
+import type { PostCaptionMode } from "./post-caption";
 import type { Database } from "../database.types";
 
 export type ProfileRow = Database["public"]["Tables"]["profiles"]["Row"];
@@ -194,6 +195,7 @@ export type CreatePostInput = {
   // Sprint 13 — carrossel: lista ordenada COMPLETA (inclui a capa = item 0).
   // Quando length > 1, vira linhas em post_media. Ausente/1 = post single.
   media?: PostMediaInput[];
+  captionMode?: PostCaptionMode;
   gymId: string | null;
   workoutDate?: string;
   /**

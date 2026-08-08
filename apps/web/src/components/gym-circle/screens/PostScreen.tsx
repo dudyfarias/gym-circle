@@ -35,6 +35,8 @@ import type {
   PostMediaType,
 } from "../social/types";
 import { MediaCarousel } from "../design-system/MediaCarousel";
+import { MediaCaptionStrip } from "../composer/MediaCaptionStrip";
+import { moveMediaItem } from "../composer/mediaOrder";
 import { PinchZoomImage } from "../design-system/PinchZoomImage";
 import { VideoThumbnail } from "../design-system/VideoThumbnail";
 import { formatElapsed } from "../workout/workoutElapsed";
@@ -237,6 +239,11 @@ export function PostScreen({
   // continuam sendo a CAPA (= item 0), pra toda a lógica existente
   // (canPublish, preview single, publish) seguir funcionando sem reescrita.
   const [mediaItems, setMediaItems] = useState<PostMediaItem[]>([]);
+  // Legendas por URL da mídia — mesma chave do banco, então reordenar não
+  // desloca legenda nenhuma.
+  const [mediaCaptions, setMediaCaptions] = useState<Record<string, string>>({});
+  const [captionMode, setCaptionMode] = useState<"single" | "per_media">("single");
+  const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   // Mídias em upload: aparecem NA HORA no strip com animação de carregando
   // (preview via objectURL) — antes a tela ficava "travada" até o vídeo subir.
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
@@ -751,7 +758,12 @@ export function PostScreen({
       let publishMediaType = mediaType;
       let publishMediaMeta = mediaMeta;
       let publishMedia =
-        mediaItems.length > 1 ? mediaItems : undefined;
+        mediaItems.length > 1
+          ? mediaItems.map((item) => ({
+              ...item,
+              caption: mediaCaptions[item.imageUrl]?.trim() || null,
+            }))
+          : undefined;
 
       // Treino rastreado SEM foto precisa continuar sendo post social real.
       // Como o contrato atual do banco exige `posts.image_url`, geramos uma
@@ -788,6 +800,7 @@ export function PostScreen({
 
       await onPublish({
         caption,
+        captionMode: publishMedia ? captionMode : "single",
         workoutType: resolvedWorkoutType,
         // Sprint 13 — carrossel (>1 mídia) + tags (workoutTypes = array).
         media: publishMedia,
@@ -1028,6 +1041,44 @@ export function PostScreen({
 
           {/* Strip de gerenciamento do carrossel: remover item + adicionar mais.
               Inclui os thumbs em UPLOAD (animação de carregando) na hora. */}
+          {mediaItems.length > 1 ? (
+            <div className="mt-3">
+              <div className="flex rounded-full bg-white/[0.06] p-1">
+                {(["single", "per_media"] as const).map((mode) => (
+                  <button
+                    className={`flex-1 rounded-full py-2 text-[11.5px] font-black transition ${
+                      captionMode === mode
+                        ? "bg-[var(--gc-brand)] text-[var(--gc-brand-ink)]"
+                        : "text-white/55"
+                    }`}
+                    key={mode}
+                    onClick={() => setCaptionMode(mode)}
+                    type="button"
+                  >
+                    {t(
+                      mode === "single"
+                        ? "editPost.captions.single"
+                        : "editPost.captions.perMedia",
+                    )}
+                  </button>
+                ))}
+              </div>
+              <MediaCaptionStrip
+                activeIndex={activeMediaIndex}
+                captions={mediaCaptions}
+                captionsEnabled={captionMode === "per_media"}
+                media={mediaItems}
+                onActiveIndexChange={setActiveMediaIndex}
+                onCaptionChange={(mediaKey, value) =>
+                  setMediaCaptions((current) => ({ ...current, [mediaKey]: value }))
+                }
+                onReorder={(from, to) => {
+                  setMediaItems((current) => moveMediaItem(current, from, to));
+                  setActiveMediaIndex(to);
+                }}
+              />
+            </div>
+          ) : null}
           {mediaItems.length + pendingUploads.length > 1 ? (
             <div className="gc-scrollbar flex gap-2 overflow-x-auto pb-1">
               {mediaItems.map((item, index) => (

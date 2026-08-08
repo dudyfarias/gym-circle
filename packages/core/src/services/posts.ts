@@ -76,6 +76,7 @@ export function postService(client: GymCircleClient) {
       const { data, error } = await rpcClient
         .rpc("create_social_post_with_media", {
           p_post: {
+            caption_mode: input.captionMode ?? "single",
             source_checkin_id: input.sourceCheckinId ?? null,
             source_activity_id: input.sourceActivityId ?? null,
             caption: input.caption.trim() || null,
