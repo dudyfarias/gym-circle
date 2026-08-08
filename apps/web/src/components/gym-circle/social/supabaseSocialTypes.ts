@@ -11,6 +11,8 @@ import type {
   PostCommentLikeRow,
   PostCommentRow,
   PostMediaRow,
+  PostMediaCaptionRow,
+  PostCaptionMode,
   PostLikeRow,
   PostParticipantRow,
   ProfileRow,
@@ -103,6 +105,10 @@ export type AggregateState = {
   postComments: PostCommentRow[];
   /** Sprint 13 — mídias do carrossel por post (vazio = post single, cai na capa). */
   postMedia: PostMediaRow[];
+  /** Legendas por mídia, chaveadas por (post_id, media_key). */
+  postMediaCaptions: PostMediaCaptionRow[];
+  /** Modo de legenda por post. Ausente = 'single' (o default do banco). */
+  postCaptionModes: Record<string, PostCaptionMode>;
   checkinsToday: CheckinRow[];
   myActivityDays: UserActivityDayRow[];
   myNotifications: NotificationRow[];

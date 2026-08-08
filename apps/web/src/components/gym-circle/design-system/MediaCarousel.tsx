@@ -49,11 +49,29 @@ type MediaCarouselProps = {
   media: PostMediaItem[];
   altText: string;
   priority?: boolean;
+  /** Avisa o card qual slide está na tela, para trocar a legenda por mídia. */
+  onActiveIndexChange?: (index: number) => void;
 };
 
-export function MediaCarousel({ media, altText, priority }: MediaCarouselProps) {
+export function MediaCarousel({
+  media,
+  altText,
+  priority,
+  onActiveIndexChange,
+}: MediaCarouselProps) {
   const [active, setActive] = useState(0);
   const trackRef = useRef<HTMLDivElement | null>(null);
+
+  // Declarado ANTES dos early returns abaixo: hook depois de `return` viola as
+  // regras dos hooks, e este componente sai cedo com 0 e com 1 mídia.
+  //
+  // `onActiveIndexChange` PRECISA ser estável no card (useCallback). Com um
+  // arrow inline o efeito rodaria a cada render do post e reavisaria o mesmo
+  // índice — o que, no card, recolhe o "ver mais" no instante em que ele é
+  // aberto.
+  useEffect(() => {
+    onActiveIndexChange?.(active);
+  }, [active, onActiveIndexChange]);
 
   if (media.length === 0) return null;
 
@@ -87,7 +105,11 @@ export function MediaCarousel({ media, altText, priority }: MediaCarouselProps) 
           ref={trackRef}
         >
           {media.map((item, index) => (
-            <div className="w-full shrink-0 snap-center snap-always" key={item.imageUrl}>
+            // Chave por índice, não por URL: a mesma foto pode aparecer duas
+            // vezes no mesmo post (o banco desduplica legenda por URL
+            // justamente porque isso acontece), e aí duas chaves iguais
+            // quebram a reconciliação do trilho.
+            <div className="w-full shrink-0 snap-center snap-always" key={index}>
               <MediaSlide
                 altText={altText}
                 inCarousel

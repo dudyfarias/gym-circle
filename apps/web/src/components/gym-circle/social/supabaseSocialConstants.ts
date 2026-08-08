@@ -30,6 +30,8 @@ export const EMPTY: AggregateState = {
   postCommentLikes: [],
   postComments: [],
   postMedia: [],
+  postMediaCaptions: [],
+  postCaptionModes: {},
   checkinsToday: [],
   myActivityDays: [],
   myNotifications: [],

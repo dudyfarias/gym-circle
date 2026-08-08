@@ -314,4 +314,38 @@ describe("captionsForPosts", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].caption).toBe("viva");
   });
+
+  describe("captionModesForPosts", () => {
+    it("lê o modo direto de posts, em UMA query", async () => {
+      const { client, from, query } = createBatchMock([]);
+      await postService(client).captionModesForPosts(["p1", "p2"]);
+
+      expect(from).toHaveBeenCalledTimes(1);
+      expect(from).toHaveBeenCalledWith("posts");
+      expect(query.select).toHaveBeenCalledWith("id, caption_mode");
+      expect(query.in).toHaveBeenCalledWith("id", ["p1", "p2"]);
+    });
+
+    it("dedup dos ids e curto-circuito sem ids", async () => {
+      const { client, query } = createBatchMock([]);
+      await postService(client).captionModesForPosts(["p1", "p1", ""]);
+      expect(query.in).toHaveBeenCalledWith("id", ["p1"]);
+
+      const empty = createBatchMock([]);
+      expect(await postService(empty.client).captionModesForPosts([])).toEqual([]);
+      expect(empty.from).not.toHaveBeenCalled();
+    });
+
+    it("devolve o modo de cada post", async () => {
+      const { client } = createBatchMock([
+        { id: "p1", caption_mode: "per_media" },
+        { id: "p2", caption_mode: "single" },
+      ]);
+      const rows = await postService(client).captionModesForPosts(["p1", "p2"]);
+      expect(rows).toEqual([
+        { id: "p1", caption_mode: "per_media" },
+        { id: "p2", caption_mode: "single" },
+      ]);
+    });
+  });
 });

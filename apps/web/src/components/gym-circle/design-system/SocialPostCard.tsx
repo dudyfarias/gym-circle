@@ -1,8 +1,9 @@
 "use client";
 
-import { memo, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { sanitizeLocationLabel } from "@gym-circle/core";
+import { resolvePostCaption } from "@gym-circle/core/domain";
 import { getSportLocalizedName } from "@gym-circle/core/domain";
 import {
   ChevronRight,
@@ -26,7 +27,11 @@ import {
 } from "../social/caption";
 import { simulateHaptic } from "../social/haptics";
 import { getPostLikeSummary } from "../social/likes";
-import type { EnrichedPost, EnrichedUser, WorkoutDetail } from "../social/types";
+import type {
+  EnrichedPost,
+  EnrichedUser,
+  WorkoutDetail,
+} from "../social/types";
 import {
   formatElapsed,
   formatKm,
@@ -87,10 +92,10 @@ function isAutomaticWorkoutCover(
   const media = mediaItems[0];
   return Boolean(
     post.workout &&
-      mediaItems.length === 1 &&
-      media?.mediaType === "image" &&
-      media.mediaWidth === 1200 &&
-      media.mediaHeight === 1500,
+    mediaItems.length === 1 &&
+    media?.mediaType === "image" &&
+    media.mediaWidth === 1200 &&
+    media.mediaHeight === 1500,
   );
 }
 
@@ -118,6 +123,17 @@ function SocialPostCardComponent({
   // de GymCirclePreview. Sprint 5: onToggleFollow aceita mas não destructurada
   // — botão de seguir removido do card.
   const [captionExpanded, setCaptionExpanded] = useState(false);
+  // Qual card do carrossel está na tela — só isso, o resto sai do resolver.
+  const [activeMediaIndex, setActiveMediaIndex] = useState(0);
+  // Estável de propósito: o carrossel avisa dentro de um efeito, e um arrow
+  // novo a cada render faria o efeito reavisar o mesmo índice — recolhendo o
+  // "ver mais" no clique seguinte. Os dois setters são estáveis, deps vazias.
+  const handleActiveMediaIndexChange = useCallback((index: number) => {
+    setActiveMediaIndex(index);
+    // Deslizar recolhe o "mais": o texto expandido é da foto anterior, e
+    // deixá-lo aberto mostraria a legenda nova já inteira, sem botão.
+    setCaptionExpanded(false);
+  }, []);
   const [shareOpen, setShareOpen] = useState(false);
   const [sharingToUserId, setSharingToUserId] = useState<string | null>(null);
   // Double-tap-to-like (gesto do Instagram): coração estoura no centro da mídia.
@@ -173,11 +189,16 @@ function SocialPostCardComponent({
     [currentUserId, shareTargets],
   );
   const commentsCount = post.commentsCount ?? post.comments.length;
-  const isCaptionLong = post.caption.length > CAPTION_TRUNCATE_THRESHOLD;
+  // Legenda do slide ativo. Em modo `single` (a esmagadora maioria dos posts,
+  // e todo post antigo) o resolver devolve `post.caption` — nada muda.
+  const activeCaption = resolvePostCaption(post, activeMediaIndex);
+  const perMediaCaptions =
+    post.captionMode === "per_media" && (post.media?.length ?? 0) > 1;
+  const isCaptionLong = activeCaption.length > CAPTION_TRUNCATE_THRESHOLD;
   const showFullCaption = captionExpanded || !isCaptionLong;
   const captionToShow = showFullCaption
-    ? post.caption
-    : truncateCaptionText(post.caption, CAPTION_TRUNCATE_THRESHOLD);
+    ? activeCaption
+    : truncateCaptionText(activeCaption, CAPTION_TRUNCATE_THRESHOLD);
   const workoutRoute = useMemo(
     () =>
       (post.workout?.route ?? []).filter(
@@ -254,7 +275,9 @@ function SocialPostCardComponent({
 
   function handleMediaTouchStart(event: React.TouchEvent) {
     const touch = event.touches[0];
-    touchStartRef.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+    touchStartRef.current = touch
+      ? { x: touch.clientX, y: touch.clientY }
+      : null;
   }
 
   // Detecta duplo-toque sem quebrar swipe do carrossel nem pinch-zoom: ignora se
@@ -372,7 +395,8 @@ function SocialPostCardComponent({
               {locationLabel ? <span className="shrink-0">·</span> : null}
               <span className="shrink-0">{formatTime(post.createdAt)}</span>
             </p>
-            {acceptedParticipants.length > 0 || (isPostOwner && pendingParticipants.length > 0) ? (
+            {acceptedParticipants.length > 0 ||
+            (isPostOwner && pendingParticipants.length > 0) ? (
               <p className="mt-0.5 truncate text-[12px] font-bold text-white/42">
                 {acceptedParticipants.length > 0 ? (
                   <>
@@ -392,7 +416,9 @@ function SocialPostCardComponent({
                   </>
                 ) : null}
                 {isPostOwner && pendingParticipants.length > 0 ? (
-                  <span className={acceptedParticipants.length > 0 ? "ml-1" : ""}>
+                  <span
+                    className={acceptedParticipants.length > 0 ? "ml-1" : ""}
+                  >
                     {acceptedParticipants.length > 0 ? "· " : ""}
                     {pendingParticipants.length} pendente
                     {pendingParticipants.length > 1 ? "s" : ""}
@@ -465,6 +491,7 @@ function SocialPostCardComponent({
           <MediaCarousel
             altText={t("feed.post.openProfile", { name: post.author.name })}
             media={mediaItems}
+            onActiveIndexChange={handleActiveMediaIndexChange}
             priority={post.author.username === "edu.fit"}
           />
 
@@ -510,7 +537,10 @@ function SocialPostCardComponent({
         </div>
       ) : null}
 
-      {hideAutomaticWorkoutCover && isPostOwner && onEditPost && !inCommentsSheet ? (
+      {hideAutomaticWorkoutCover &&
+      isPostOwner &&
+      onEditPost &&
+      !inCommentsSheet ? (
         <button
           className="gc-pressable mx-4 mt-3 flex h-12 w-[calc(100%_-_2rem)] items-center justify-center gap-2 rounded-full bg-[var(--gc-blue)] text-[14px] font-black text-black"
           onClick={() => onEditPost(post.id)}
@@ -540,7 +570,11 @@ function SocialPostCardComponent({
                 t("workout.records.workoutRecord")}
             </span>
           </span>
-          <ChevronRight className="shrink-0 text-[#FFD60A]" size={15} strokeWidth={3} />
+          <ChevronRight
+            className="shrink-0 text-[#FFD60A]"
+            size={15}
+            strokeWidth={3}
+          />
         </button>
       ) : null}
 
@@ -606,7 +640,9 @@ function SocialPostCardComponent({
                     ? "gap-2 py-2 text-left"
                     : "gap-1.5 py-2 text-[12px] font-black",
                 ].join(" ")}
-                onClick={() => post.workout && onOpenWorkoutDetail(post.workout)}
+                onClick={() =>
+                  post.workout && onOpenWorkoutDetail(post.workout)
+                }
                 type="button"
               >
                 <span className="min-w-0">
@@ -700,50 +736,52 @@ function SocialPostCardComponent({
             mais N pessoas") quando disponível, com fallback de contador puro.
             Clicável apenas pelo owner (UX existente — apenas o dono vê o sheet
             com lista completa). */}
-        {post.likesCount > 0 ? (() => {
-          // Sprint 4.4 i18n: likeSummary já vem traduzido do helper (caller
-          // passa). Fallback usa contagem com plural via i18next.
-          const summaryText =
-            likeSummary ??
-            t("feed.post.likesCount", { count: post.likesCount });
-          const summaryContent = (
-            <>
-              {post.likedByPreview.length > 0 ? (
-                <div className="flex -space-x-2">
-                  {post.likedByPreview.slice(0, 3).map((user) => (
-                    <div
-                      className="rounded-full border-2 border-[#0c0d0e]"
-                      key={user.id}
-                      title={user.name}
-                    >
-                      <Avatar
-                        accent={user.accent}
-                        name={user.name}
-                        size="sm"
-                        src={user.avatarUrl ?? undefined}
-                      />
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-              <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-white">
-                {summaryText}
-              </span>
-            </>
-          );
-          return isPostOwner && onOpenLikes ? (
-            <button
-              aria-label="Ver quem curtiu"
-              className="gc-pressable flex items-center gap-2 text-left"
-              onClick={() => onOpenLikes(post.id)}
-              type="button"
-            >
-              {summaryContent}
-            </button>
-          ) : (
-            <div className="flex items-center gap-2">{summaryContent}</div>
-          );
-        })() : isPostOwner ? (
+        {post.likesCount > 0 ? (
+          (() => {
+            // Sprint 4.4 i18n: likeSummary já vem traduzido do helper (caller
+            // passa). Fallback usa contagem com plural via i18next.
+            const summaryText =
+              likeSummary ??
+              t("feed.post.likesCount", { count: post.likesCount });
+            const summaryContent = (
+              <>
+                {post.likedByPreview.length > 0 ? (
+                  <div className="flex -space-x-2">
+                    {post.likedByPreview.slice(0, 3).map((user) => (
+                      <div
+                        className="rounded-full border-2 border-[#0c0d0e]"
+                        key={user.id}
+                        title={user.name}
+                      >
+                        <Avatar
+                          accent={user.accent}
+                          name={user.name}
+                          size="sm"
+                          src={user.avatarUrl ?? undefined}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+                <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-white">
+                  {summaryText}
+                </span>
+              </>
+            );
+            return isPostOwner && onOpenLikes ? (
+              <button
+                aria-label="Ver quem curtiu"
+                className="gc-pressable flex items-center gap-2 text-left"
+                onClick={() => onOpenLikes(post.id)}
+                type="button"
+              >
+                {summaryContent}
+              </button>
+            ) : (
+              <div className="flex items-center gap-2">{summaryContent}</div>
+            );
+          })()
+        ) : isPostOwner ? (
           <p className="text-[13px] font-bold text-white/44">
             {t("feed.post.beFirstToLike")}
           </p>
@@ -757,55 +795,70 @@ function SocialPostCardComponent({
               tinha font-black explícito → comment parecia maior).
             - Link "Ver N comentários" subtler (white/48) pra ficar abaixo da
               hierarquia de body text. */}
-        {post.caption ? (
-          <p className="text-[14px] font-semibold leading-5 text-white/92">
-            <button
-              className="gc-pressable font-black text-white"
-              onClick={() => onSelectUser?.(post.author.id)}
-              type="button"
-            >
-              {post.author.username}
-            </button>{" "}
-            <MentionText
-              onSelectUser={onSelectUser}
-              resolveUser={resolveUser}
-              text={captionToShow}
-            />
-            {!showFullCaption ? (
-              <>
-                …{" "}
+        {activeCaption || perMediaCaptions ? (
+          <div
+            // Reserva duas linhas só quando as legendas mudam ao deslizar:
+            // sem isto o card encolhe ao chegar numa foto sem legenda e o
+            // feed inteiro pula sob o dedo.
+            className={perMediaCaptions ? "min-h-10" : undefined}
+            {...(perMediaCaptions ? { "aria-live": "polite" as const } : {})}
+          >
+            {activeCaption ? (
+              <p className="text-[14px] font-semibold leading-5 text-white/92">
                 <button
-                  aria-label={t("common.more")}
-                  className="gc-pressable text-[13px] font-semibold text-white/52"
-                  onClick={() => setCaptionExpanded(true)}
+                  className="gc-pressable font-black text-white"
+                  onClick={() => onSelectUser?.(post.author.id)}
                   type="button"
                 >
-                  {t("common.more")}
-                </button>
-              </>
+                  {post.author.username}
+                </button>{" "}
+                <MentionText
+                  onSelectUser={onSelectUser}
+                  resolveUser={resolveUser}
+                  text={captionToShow}
+                />
+                {!showFullCaption ? (
+                  <>
+                    …{" "}
+                    <button
+                      aria-label={t("common.more")}
+                      className="gc-pressable text-[13px] font-semibold text-white/52"
+                      onClick={() => setCaptionExpanded(true)}
+                      type="button"
+                    >
+                      {t("common.more")}
+                    </button>
+                  </>
+                ) : null}
+              </p>
             ) : null}
-          </p>
+          </div>
         ) : null}
 
-        {!inCommentsSheet && post.commentPreviews.length > 0 ? (() => {
-          const preview = post.commentPreviews[post.commentPreviews.length - 1];
-          if (!preview) return null;
-          return (
-            <button
-              aria-label={`${preview.author.username}: ${preview.body}`}
-              className="gc-pressable block w-full text-left text-[14px] font-semibold leading-5 text-white/92"
-              onClick={handleOpenComments}
-              type="button"
-            >
-              <span className="font-black text-white">{preview.author.username}</span>{" "}
-              <MentionText
-                onSelectUser={onSelectUser}
-                resolveUser={resolveUser}
-                text={preview.body}
-              />
-            </button>
-          );
-        })() : null}
+        {!inCommentsSheet && post.commentPreviews.length > 0
+          ? (() => {
+              const preview =
+                post.commentPreviews[post.commentPreviews.length - 1];
+              if (!preview) return null;
+              return (
+                <button
+                  aria-label={`${preview.author.username}: ${preview.body}`}
+                  className="gc-pressable block w-full text-left text-[14px] font-semibold leading-5 text-white/92"
+                  onClick={handleOpenComments}
+                  type="button"
+                >
+                  <span className="font-black text-white">
+                    {preview.author.username}
+                  </span>{" "}
+                  <MentionText
+                    onSelectUser={onSelectUser}
+                    resolveUser={resolveUser}
+                    text={preview.body}
+                  />
+                </button>
+              );
+            })()
+          : null}
 
         {!inCommentsSheet && commentsCount > 0 ? (
           <button

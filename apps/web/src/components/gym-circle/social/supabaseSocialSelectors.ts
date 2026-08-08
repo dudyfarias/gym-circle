@@ -4,6 +4,7 @@ import type {
   PostCommentRow,
   PostLikeRow,
   PostMediaRow,
+  PostCaptionMode,
   PostParticipantRow,
   StoryParticipantRow,
   UserGymRow,
@@ -68,6 +69,23 @@ import type {
  * "current user vs. visitado vs. nunca-visto" pros campos que só o
  * profileExtras/myActivityDates preenchem.
  */
+
+/**
+ * Indexa por post o modo de legenda vindo do banco.
+ *
+ * Ausente = `single`: um post que nunca passou pelo composer novo não tem
+ * linha nenhuma aqui, e o default do banco também é `single`.
+ */
+export function captionModeMap(
+  rows: Array<{ id: string; caption_mode: PostCaptionMode | null }>,
+): Record<string, PostCaptionMode> {
+  const map: Record<string, PostCaptionMode> = {};
+  for (const row of rows) {
+    map[row.id] = row.caption_mode ?? "single";
+  }
+  return map;
+}
+
 export function buildEnrichedUsers(
   agg: AggregateState,
   currentUserId: string,
@@ -355,6 +373,15 @@ export function buildProfilePosts(ctx: ProfilePostsContext): EnrichedPost[] {
   }
   // Sprint 13 — carrossel: agrupa post_media por post (já vem ordenado por
   // position do fetch).
+  // Legendas por (post, URL normalizada) — mesma chave do banco, então
+  // reordenar a mídia não desloca legenda nenhuma.
+  const captionByPostMedia = new Map<string, string>();
+  for (const c of agg.postMediaCaptions ?? []) {
+    if (c.detached_at != null) continue;
+    captionByPostMedia.set(`${c.post_id}:${c.media_key}`, c.caption);
+  }
+  const normalizeKey = (url: string) => url.split("?")[0];
+
   const mediaByPost = new Map<string, PostMediaRow[]>();
   for (const m of agg.postMedia) {
     const list = mediaByPost.get(m.post_id) ?? [];
@@ -395,6 +422,10 @@ export function buildProfilePosts(ctx: ProfilePostsContext): EnrichedPost[] {
               mediaWidth: m.media_width ?? null,
               mediaHeight: m.media_height ?? null,
               mediaDurationSeconds: m.media_duration_seconds ?? null,
+              caption:
+                captionByPostMedia.get(
+                  `${row.id}:${normalizeKey(m.image_url)}`,
+                ) ?? null,
             }))
           : [
               {
@@ -478,6 +509,7 @@ export function buildProfilePosts(ctx: ProfilePostsContext): EnrichedPost[] {
         blurDataUrl: row.blur_data_url ?? null,
         mediaType: row.media_type ?? "image",
         caption: row.caption ?? "",
+        captionMode: agg.postCaptionModes[row.id] ?? "single",
         workoutType: row.workout_type ?? null,
         // Sprint 13 — até 5 tags (primária acima); carrossel media[] (≥1).
         workoutTypes:

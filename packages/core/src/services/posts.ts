@@ -144,6 +144,35 @@ export function postService(client: GymCircleClient) {
     },
 
     /**
+     * Modo de legenda dos posts visíveis, em UMA query.
+     *
+     * Mora aqui, e não numa coluna da view `feed_posts` ou das RPCs de feed,
+     * de propósito: `get_home_feed`/`get_suggested_feed_posts` são
+     * `returns table(...)`, então acrescentar uma coluna exigiria
+     * `drop function` — numa função que o app já publicado na App Store chama.
+     *
+     * A RLS de `posts` usa exatamente o mesmo predicado
+     * (`private.can_view_profile_posts`) de `post_media` e
+     * `post_media_caption`, então esta query enxerga exatamente o mesmo
+     * conjunto de posts das outras duas: nada de post visível sem modo.
+     */
+    async captionModesForPosts(
+      postIds: string[],
+    ): Promise<Array<{ id: string; caption_mode: PostCaptionMode }>> {
+      const ids = Array.from(new Set(postIds.filter(Boolean)));
+      if (ids.length === 0) return [];
+      const { data, error } = await (client as unknown as SupabaseClient)
+        .from("posts")
+        .select("id, caption_mode")
+        .in("id", ids);
+      if (error) throw error;
+      return (data ?? []) as unknown as Array<{
+        id: string;
+        caption_mode: PostCaptionMode;
+      }>;
+    },
+
+    /**
      * Sprint 13 — busca em lote as mídias do carrossel pros posts visíveis.
      * Ordenado por post + position. Posts sem linhas = single (cai na capa).
      */

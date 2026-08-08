@@ -12,6 +12,7 @@ import type {
   PostCommentLikeRow,
   PostLikeRow,
   PostMediaRow,
+  PostMediaCaptionRow,
   ProfileRow,
   StoryLikeRow,
   StoryRow,
@@ -1160,6 +1161,22 @@ export function createSocialActions(
               created_at: new Date().toISOString(),
             }))
           : null;
+        // Legendas por mídia: só reconstruímos quando o modo é `per_media`.
+        // Em `single` a RPC PRESERVA as linhas existentes (chave ausente no
+        // JSON = não mexer), então apagá-las aqui inventaria um estado que o
+        // servidor não tem — e o refresh logo abaixo as traria de volta,
+        // piscando.
+        const optimisticCaptionRows: PostMediaCaptionRow[] | null =
+          input.captionMode === "per_media" && input.media
+            ? input.media
+                .map((item) => ({
+                  post_id: postId,
+                  media_key: item.imageUrl.split("?")[0],
+                  caption: (item.caption ?? "").trim(),
+                  detached_at: null,
+                }))
+                .filter((row) => row.caption.length > 0)
+            : null;
         setAgg((current) => ({
           ...current,
           feedPosts: current.feedPosts.map(patchPost),
@@ -1170,6 +1187,17 @@ export function createSocialActions(
                 ...optimisticMediaRows,
               ]
             : current.postMedia,
+          postMediaCaptions: optimisticCaptionRows
+            ? [
+                ...current.postMediaCaptions.filter(
+                  (row) => row.post_id !== postId,
+                ),
+                ...optimisticCaptionRows,
+              ]
+            : current.postMediaCaptions,
+          postCaptionModes: input.captionMode
+            ? { ...current.postCaptionModes, [postId]: input.captionMode }
+            : current.postCaptionModes,
         }));
         invalidateProfilePostsCache(existingPost?.user_id ?? currentUserId);
         for (const taggedUserId of taggedUserIds) {

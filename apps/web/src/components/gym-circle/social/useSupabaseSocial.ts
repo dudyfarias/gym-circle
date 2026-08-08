@@ -130,6 +130,7 @@ import {
   buildStoryItems,
   buildSuggestedUsers,
   buildUsersRecord,
+  captionModeMap,
 } from "./supabaseSocialSelectors";
 import { createSocialActions } from "./supabaseSocialActions";
 import type {
@@ -597,11 +598,25 @@ export function useSupabaseSocial(currentUserId: string): SupabaseSocialResult {
       // Sprint 13 — carrossel: busca as mídias extras SEM bloquear o paint do
       // feed (capas já renderizam). Os slides do carrossel entram logo depois.
       if (postIds.length) {
-        void services.posts
-          .mediaForPosts(postIds)
-          .then((rows) => {
+        // Legendas viajam junto com as mídias: se entrassem num setAgg
+        // separado, o carrossel apareceria por um frame com a legenda geral
+        // antes de trocar — um piscar visível em quem tem legenda por mídia.
+        void Promise.all([
+          services.posts.mediaForPosts(postIds),
+          services.posts.captionsForPosts(postIds),
+          services.posts.captionModesForPosts(postIds),
+        ])
+          .then(([rows, captionRows, modeRows]) => {
             if (mountedRef.current) {
-              setAgg((c) => ({ ...c, postMedia: rows }));
+              setAgg((c) => ({
+                ...c,
+                postMedia: rows,
+                postMediaCaptions: captionRows,
+                postCaptionModes: {
+                  ...c.postCaptionModes,
+                  ...captionModeMap(modeRows),
+                },
+              }));
             }
           })
           .catch(() => undefined);
@@ -974,9 +989,12 @@ export function useSupabaseSocial(currentUserId: string): SupabaseSocialResult {
         }));
 
         if (suggestedPostIds.length > 0) {
-          void services.posts
-            .mediaForPosts(suggestedPostIds)
-            .then((rows) => {
+          void Promise.all([
+            services.posts.mediaForPosts(suggestedPostIds),
+            services.posts.captionsForPosts(suggestedPostIds),
+            services.posts.captionModesForPosts(suggestedPostIds),
+          ])
+            .then(([rows, captionRows, modeRows]) => {
               if (!mountedRef.current) return;
               setAgg((current) => ({
                 ...current,
@@ -985,6 +1003,15 @@ export function useSupabaseSocial(currentUserId: string): SupabaseSocialResult {
                   rows,
                   (row) => `${row.post_id}:${row.position}`,
                 ),
+                postMediaCaptions: mergeRowsByKey(
+                  current.postMediaCaptions,
+                  captionRows,
+                  (row) => `${row.post_id}:${row.media_key}`,
+                ),
+                postCaptionModes: {
+                  ...current.postCaptionModes,
+                  ...captionModeMap(modeRows),
+                },
               }));
             })
             .catch(() => undefined);
@@ -1690,11 +1717,22 @@ export function useSupabaseSocial(currentUserId: string): SupabaseSocialResult {
 
       // Sprint 13 — carrossel: mídias dos posts paginados (append, sem bloquear).
       if (postIds.length) {
-        void services.posts
-          .mediaForPosts(postIds)
-          .then((rows) => {
+        void Promise.all([
+          services.posts.mediaForPosts(postIds),
+          services.posts.captionsForPosts(postIds),
+          services.posts.captionModesForPosts(postIds),
+        ])
+          .then(([rows, captionRows, modeRows]) => {
             if (mountedRef.current) {
-              setAgg((c) => ({ ...c, postMedia: [...c.postMedia, ...rows] }));
+              setAgg((c) => ({
+                ...c,
+                postMedia: [...c.postMedia, ...rows],
+                postMediaCaptions: [...c.postMediaCaptions, ...captionRows],
+                postCaptionModes: {
+                  ...c.postCaptionModes,
+                  ...captionModeMap(modeRows),
+                },
+              }));
             }
           })
           .catch(() => undefined);
