@@ -1746,6 +1746,10 @@
     }
   },
   "editPost": {
+      "captions": {
+        "single": "Legenda única",
+        "perMedia": "Várias legendas"
+      },
     "title": "Editar post",
     "mediaAlt": "Mídia do post",
     "mediaLocked": "A mídia não pode ser trocada — apague e poste novamente se precisar.",

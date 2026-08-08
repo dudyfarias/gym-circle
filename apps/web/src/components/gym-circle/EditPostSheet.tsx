@@ -28,6 +28,8 @@ import {
 } from "./mediaUploadQueue";
 import { getMediaFileType, isSupportedMediaFile } from "./mediaFileType";
 import type { MediaUploadProgress } from "./resumableUpload";
+import { MediaCaptionStrip } from "./composer/MediaCaptionStrip";
+import { moveMediaItem } from "./composer/mediaOrder";
 import type {
   EditPostInput,
   EnrichedCheckin,
@@ -41,6 +43,17 @@ import type {
 
 // Sprint 14 — limite do carrossel (igual ao composer).
 const MAX_MEDIA = 10;
+
+/** Junta o mapa de legendas (por URL) nas mídias enviadas à RPC. */
+function withCaptions(
+  items: PostMediaItem[],
+  captions: Record<string, string>,
+): PostMediaItem[] {
+  return items.map((item) => ({
+    ...item,
+    caption: captions[item.imageUrl]?.trim() || null,
+  }));
+}
 
 type UploadResult = {
   imageUrl: string;
@@ -187,6 +200,11 @@ export function EditPostSheet({
   // carrossel quando o user só edita legenda/tipo.
   const [mediaItems, setMediaItems] = useState<PostMediaItem[]>([]);
   const [mediaChanged, setMediaChanged] = useState(false);
+  // Legendas por mídia, chaveadas por URL — a mesma chave do banco, então
+  // reordenar não desloca legenda nenhuma.
+  const [mediaCaptions, setMediaCaptions] = useState<Record<string, string>>({});
+  const [captionMode, setCaptionMode] = useState<"single" | "per_media">("single");
+  const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -332,6 +350,15 @@ export function EditPostSheet({
       setError(null);
       setMediaItems(post ? postToMediaItems(post) : []);
       setMediaChanged(false);
+      setActiveMediaIndex(0);
+      setCaptionMode(post?.captionMode === "per_media" ? "per_media" : "single");
+      setMediaCaptions(
+        Object.fromEntries(
+          (post ? postToMediaItems(post) : [])
+            .filter((item) => (item.caption ?? "").trim())
+            .map((item) => [item.imageUrl, item.caption as string]),
+        ),
+      );
       setStep("media");
       setSelectedGymId(post?.gymId ?? checkin?.gymId ?? "");
       setLocalGyms([]);
@@ -460,8 +487,11 @@ export function EditPostSheet({
         } else {
           await onSave(post.id, {
             ...commonInput,
-            // Só manda media se o usuário alterou o conjunto.
-            media: mediaChanged ? mediaItems : undefined,
+            captionMode,
+            // Só manda media se o usuário alterou o conjunto — e "alterou"
+            // agora inclui reordenar e editar legenda, senão a edição some
+            // em silêncio.
+            media: mediaChanged ? withCaptions(mediaItems, mediaCaptions) : undefined,
           });
         }
       }
@@ -504,6 +534,51 @@ export function EditPostSheet({
             ref={fileInputRef}
             type="file"
           />
+          {mediaItems.length > 1 ? (
+            <div className="mb-3">
+              <div className="flex rounded-full bg-white/[0.06] p-1">
+                {(["single", "per_media"] as const).map((mode) => (
+                  <button
+                    className={`flex-1 rounded-full py-2 text-[11.5px] font-black transition ${
+                      captionMode === mode
+                        ? "bg-[var(--gc-brand)] text-[var(--gc-brand-ink)]"
+                        : "text-white/55"
+                    }`}
+                    key={mode}
+                    onClick={() => {
+                      setCaptionMode(mode);
+                      setMediaChanged(true);
+                    }}
+                    type="button"
+                  >
+                    {t(
+                      mode === "single"
+                        ? "editPost.captions.single"
+                        : "editPost.captions.perMedia",
+                    )}
+                  </button>
+                ))}
+              </div>
+              <MediaCaptionStrip
+                activeIndex={activeMediaIndex}
+                captions={mediaCaptions}
+                captionsEnabled={captionMode === "per_media"}
+                media={mediaItems}
+                onActiveIndexChange={setActiveMediaIndex}
+                onCaptionChange={(mediaKey, caption) => {
+                  setMediaCaptions((current) => ({ ...current, [mediaKey]: caption }));
+                  // Sem isto o payload de mídia não é enviado e a edição de
+                  // legenda desaparece sem erro.
+                  setMediaChanged(true);
+                }}
+                onReorder={(from, to) => {
+                  setMediaItems((current) => moveMediaItem(current, from, to));
+                  setActiveMediaIndex(to);
+                  setMediaChanged(true);
+                }}
+              />
+            </div>
+          ) : null}
           <div className="overflow-hidden rounded-[24px] bg-black">
             {mediaItems.length > 1 ? (
               <MediaCarousel altText={t("editPost.mediaAlt")} media={mediaItems} />

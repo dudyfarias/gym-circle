@@ -1746,6 +1746,10 @@
     }
   },
   "editPost": {
+      "captions": {
+        "single": "Single caption",
+        "perMedia": "Multiple captions"
+      },
     "title": "Edit post",
     "mediaAlt": "Post media",
     "mediaLocked": "Media can't be swapped — delete and re-post if needed.",

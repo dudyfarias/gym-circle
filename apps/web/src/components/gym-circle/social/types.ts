@@ -115,6 +115,8 @@ export type PostMediaItem = {
   mediaWidth?: number | null;
   mediaHeight?: number | null;
   mediaDurationSeconds?: number | null;
+  /** Legenda desta mídia (modo "várias legendas"). Chaveada por URL no banco. */
+  caption?: string | null;
 };
 
 export type PostLocationSource = "none" | "gym" | "current" | "custom";
@@ -166,6 +168,12 @@ export type GymPost = {
   blurDataUrl?: string | null;
   mediaType: PostMediaType;
   caption: string;
+  /**
+   * single = `caption` e a legenda do post.
+   * per_media = cada midia tem a sua (em `media[].caption`) e `caption` e so
+   * o espelho da primeira, para leitores que nao conhecem o modo.
+   */
+  captionMode?: "single" | "per_media" | null;
   workoutType: string | null;
   // Sprint 13 — até 5 tags (workoutType = primeira, retrocompat).
   workoutTypes?: string[] | null;
@@ -735,6 +743,7 @@ export type EditPostInput = {
   // Sprint 14 — lista COMPLETA de mídias desejada (add/remover, até 10). Quando
   // presente, substitui as mídias do post (capa = item 0).
   media?: PostMediaItem[];
+  captionMode?: "single" | "per_media";
 };
 
 export type PromoteCheckinInput = {
