@@ -41,6 +41,7 @@ import {
 } from "./supabaseSocialMappers";
 import type {
   AggregateState,
+  ProfileRowWithContextualHints,
   ProfileRowWithRecapCovers,
 } from "./supabaseSocialTypes";
 import type {
@@ -209,6 +210,15 @@ export function buildEnrichedUsers(
         profile.profile_completion_notice_dismissed ?? false,
       monthlyRecapCovers:
         (profile as ProfileRowWithRecapCovers).monthly_recap_covers ?? undefined,
+      // `contextual_hints_seen` e carregado apenas no profile direto do
+      // usuario atual. Preservar esse mapa aqui e essencial para que o
+      // comunicado consiga distinguir "ainda carregando" de "nenhum visto".
+      // Nunca propagamos essa metadata interna para perfis de terceiros.
+      contextualHintsSeen:
+        profile.user_id === currentUserId
+          ? ((profile as ProfileRowWithContextualHints)
+              .contextual_hints_seen ?? {})
+          : undefined,
       alphaTermsAcceptedAt: profile.alpha_terms_accepted_at ?? null,
       privacyPolicyAcceptedAt: profile.privacy_policy_accepted_at ?? null,
       accountStatus,

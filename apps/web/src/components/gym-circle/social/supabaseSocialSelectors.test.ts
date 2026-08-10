@@ -96,6 +96,28 @@ describe("buildEnrichedUsers", () => {
     expect(me?.checkInsCount).toBe(2);
   });
 
+  it("preserva comunicados vistos somente no usuário atual", () => {
+    const seen = {
+      "announcement.old": "2026-08-01T12:00:00.000Z",
+    };
+    const agg = aggWith({
+      profiles: [
+        makeProfile({
+          user_id: "me",
+          contextual_hints_seen: seen,
+        } as Partial<ProfileRow> & { user_id: string }),
+        makeProfile({
+          user_id: "other",
+          contextual_hints_seen: seen,
+        } as Partial<ProfileRow> & { user_id: string }),
+      ],
+    });
+
+    const users = buildEnrichedUsers(agg, "me", new Set());
+    expect(users.get("me")?.contextualHintsSeen).toEqual(seen);
+    expect(users.get("other")?.contextualHintsSeen).toBeUndefined();
+  });
+
   it("followStatus accepted vira isFollowing", () => {
     const agg = aggWith({
       profiles: [makeProfile({ user_id: "me" }), makeProfile({ user_id: "friend" })],

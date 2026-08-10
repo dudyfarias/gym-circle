@@ -110,7 +110,7 @@ describe("AnnouncementOverlay", () => {
       window.localStorage.getItem(
         announcementDismissalStorageKey(
           "user-a",
-          "announcement.2026-08-10.media-carousel-captions-order",
+          "announcement.2026-08-10.media-carousel-captions-order.release-1",
         ),
       ),
     ).toBe("true");

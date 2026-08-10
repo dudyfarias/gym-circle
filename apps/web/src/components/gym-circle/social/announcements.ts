@@ -29,7 +29,7 @@ export type AnnouncementSlide = {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
-    id: "announcement.2026-08-10.media-carousel-captions-order",
+    id: "announcement.2026-08-10.media-carousel-captions-order.release-1",
     eyebrowKey: "announcements.mediaCarousel.eyebrow",
     titleKey: "announcements.mediaCarousel.title",
     slides: [
