@@ -2057,10 +2057,25 @@
     }
   },
   "announcements": {
+    "closeAria": "Fechar comunicado",
     "gotIt": "Entendi",
-    "followIncident": {
-      "title": "Tivemos um problema",
-      "body": "Um bug fez com que todos os usuários começassem a seguir uns aos outros. Já estamos corrigindo :("
+    "next": "Próximo",
+    "previous": "Voltar",
+    "step": "{{current}} de {{total}}",
+    "imageFallback": "A demonstração visual não carregou, mas você pode continuar.",
+    "mediaCarousel": {
+      "eyebrow": "Novidades no carrossel",
+      "title": "Seu carrossel, do seu jeito",
+      "captions": {
+        "title": "Uma legenda para cada foto ou vídeo",
+        "body": "Ative as legendas por mídia, toque em uma miniatura e conte cada momento separadamente.",
+        "imageAlt": "Exemplo do seletor de legendas por mídia com uma legenda diferente para cada item"
+      },
+      "reorder": {
+        "title": "Mude a ordem antes de publicar",
+        "body": "Segure e arraste as miniaturas — ou use as setas — para organizar fotos e vídeos.",
+        "imageAlt": "Exemplo das miniaturas e setas usadas para mudar a ordem do carrossel"
+      }
     }
   }
 }

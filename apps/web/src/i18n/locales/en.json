@@ -2057,10 +2057,25 @@
     }
   },
   "announcements": {
+    "closeAria": "Dismiss announcement",
     "gotIt": "Got it",
-    "followIncident": {
-      "title": "We had a problem",
-      "body": "A bug made every user start following one another. We are already fixing it :("
+    "next": "Next",
+    "previous": "Back",
+    "step": "{{current}} of {{total}}",
+    "imageFallback": "The visual demo did not load, but you can continue.",
+    "mediaCarousel": {
+      "eyebrow": "What’s new in carousels",
+      "title": "Your carousel, your way",
+      "captions": {
+        "title": "A caption for every photo or video",
+        "body": "Turn on per-media captions, tap a thumbnail, and tell each moment separately.",
+        "imageAlt": "Example of per-media captions with a different caption for each item"
+      },
+      "reorder": {
+        "title": "Change the order before posting",
+        "body": "Press and drag the thumbnails — or use the arrows — to arrange photos and videos.",
+        "imageAlt": "Example of thumbnails and arrows used to change carousel order"
+      }
     }
   }
 }
