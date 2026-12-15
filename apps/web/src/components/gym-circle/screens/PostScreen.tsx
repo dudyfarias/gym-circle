@@ -41,6 +41,7 @@ import { PinchZoomImage } from "../design-system/PinchZoomImage";
 import { VideoThumbnail } from "../design-system/VideoThumbnail";
 import { formatElapsed } from "../workout/workoutElapsed";
 import { createWorkoutShareCoverFile } from "../workout/workoutShareCover";
+import { MAX_WORKOUT_TYPES, WorkoutTypePicker } from "../workout/WorkoutTypePicker";
 
 // Sprint 13 — limite do carrossel (alinhado com a regra de produto).
 const MAX_MEDIA = 10;
@@ -92,19 +93,6 @@ type WorkoutMediaUploadResult = {
   mediaDurationSeconds?: number | null;
   blurDataUrl?: string | null;
 };
-
-// IDs em PT-BR (valor) são source-of-truth — persistidos no DB como
-// `workout_type`. O lookup abaixo só traduz o LABEL visual.
-const workoutTypes: ReadonlyArray<{ key: string; value: string }> = [
-  { key: "none", value: "" },
-  { key: "musculacao", value: "Musculação" },
-  { key: "corrida", value: "Corrida" },
-  { key: "bike", value: "Bike" },
-  { key: "funcional", value: "Funcional" },
-  { key: "cardio", value: "Cardio" },
-  { key: "mobilidade", value: "Mobilidade" },
-  { key: "outro", value: "Outro" },
-];
 
 type SelectableLocationSource = Exclude<PostLocationSource, "custom">;
 type ComposerStep = "media" | "details";
@@ -201,14 +189,13 @@ export function PostScreen({
   // Treino rastreado pré-seleciona a tag correspondente ao tipo.
   const [selectedWorkoutValues, setSelectedWorkoutValues] = useState<string[]>(() => {
     if (activityContext?.workoutTypes?.length) {
-      return activityContext.workoutTypes.slice(0, 5);
+      return activityContext.workoutTypes.slice(0, MAX_WORKOUT_TYPES);
     }
     const preset = activityContext
-      ? getSportLocalizedName(activityContext.activityType, i18n.language)
+      ? getSportLocalizedName(activityContext.activityType, "pt-BR")
       : undefined;
     return preset ? [preset] : [];
   });
-  const [customWorkoutType, setCustomWorkoutType] = useState("");
   const [locationMode, setLocationMode] = useState<SelectableLocationSource>(
     activityContext?.gymId
       ? "gym"
@@ -279,20 +266,10 @@ export function PostScreen({
     });
   }
 
-  // Sprint 13 — resolve as tags escolhidas (chips + "Outro" custom), cap 5. A
-  // primeira (resolvedWorkoutType) vira a primária em posts.workout_type.
-  const resolvedWorkoutTypes = useMemo<string[]>(() => {
-    const out: string[] = [];
-    for (const value of selectedWorkoutValues) {
-      if (value === "Outro") {
-        const custom = customWorkoutType.trim();
-        if (custom) out.push(custom);
-      } else if (value.trim()) {
-        out.push(value.trim());
-      }
-    }
-    return out.slice(0, 5);
-  }, [customWorkoutType, selectedWorkoutValues]);
+  const resolvedWorkoutTypes = selectedWorkoutValues
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .slice(0, MAX_WORKOUT_TYPES);
   const resolvedWorkoutType = resolvedWorkoutTypes[0] ?? null;
 
   const registeredGyms = useMemo<GymLocationOption[]>(() => {
@@ -1279,51 +1256,15 @@ export function PostScreen({
               />
             </summary>
             <div className="space-y-4 px-4 pb-4">
-              <div>
-                <p className="text-[11px] font-black uppercase tracking-wide text-white/42">
-                  {t("postScreen.workoutType.label")}
-                </p>
-                {/* Sprint 13 — multi-select de até 5 tags (chips toggle). */}
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {workoutTypes.map((type) => {
-                    const selected = selectedWorkoutValues.includes(type.value);
-                    const full = selectedWorkoutValues.length >= 5;
-                    return (
-                      <button
-                        className={[
-                          "gc-pressable rounded-full px-3 py-1.5 text-[13px] font-bold transition-colors disabled:opacity-35",
-                          selected
-                            ? "bg-[var(--gc-brand)] text-black"
-                            : "bg-white/[0.05] text-white/72",
-                        ].join(" ")}
-                        disabled={!selected && full}
-                        key={type.key}
-                        onClick={() => {
-                          void HapticsService.selection();
-                          setSelectedWorkoutValues((prev) =>
-                            prev.includes(type.value)
-                              ? prev.filter((v) => v !== type.value)
-                              : prev.length >= 5
-                                ? prev
-                                : [...prev, type.value],
-                          );
-                        }}
-                        type="button"
-                      >
-                        {t(`postScreen.workoutType.options.${type.key}`)}
-                      </button>
-                    );
-                  })}
-                </div>
-                {selectedWorkoutValues.includes("Outro") ? (
-                  <input
-                    className="mt-2 h-11 w-full rounded-[14px] border border-white/[0.08] bg-white/[0.05] px-3 text-[14px] font-bold text-white outline-none placeholder:text-white/30"
-                    onChange={(event) => setCustomWorkoutType(event.target.value)}
-                    placeholder={t("postScreen.workoutType.customPlaceholder")}
-                    value={customWorkoutType}
-                  />
-                ) : null}
-              </div>
+              <WorkoutTypePicker
+                emptyLabel={t("workout.sports.addSelection")}
+                onChange={(values) => {
+                  void HapticsService.selection();
+                  setSelectedWorkoutValues(values);
+                }}
+                title={t("postScreen.workoutType.label")}
+                values={selectedWorkoutValues}
+              />
 
               <div>
                 <p className="text-[11px] font-black uppercase tracking-wide text-white/42">

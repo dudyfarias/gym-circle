@@ -34,6 +34,7 @@ export type SportIconKey =
   | "boxing-glove"
   | "circle-dot"
   | "dumbbell"
+  | "flame"
   | "footprints"
   | "heart-pulse"
   | "mountain"
@@ -93,6 +94,12 @@ const STRENGTH: SportTrackingCapabilities = {
   supportsRestTimer: true,
 };
 
+const RECOVERY: SportTrackingCapabilities = {
+  ...DURATION,
+  supportsCalories: false,
+  supportsRpe: false,
+};
+
 function sport<
   const Definition extends Omit<SportDefinition, "activityType" | "enabled"> & {
     enabled?: boolean;
@@ -118,7 +125,7 @@ export const SPORT_CATALOG = [
   sport({
     id: "strength",
     localizedName: { ptBR: "Musculação", en: "Strength Training" },
-    aliases: ["weights", "weight training", "gym", "resistance training"],
+    aliases: ["weights", "weight training", "lifting", "gym", "resistance training"],
     icon: "dumbbell",
     category: "strength",
     trackingCapabilities: STRENGTH,
@@ -378,7 +385,7 @@ export const SPORT_CATALOG = [
   sport({
     id: "martial-arts",
     localizedName: { ptBR: "Artes Marciais", en: "Martial Arts" },
-    aliases: ["martial", "martial arts", "lutas", "jiu jitsu", "karate", "judô", "judo", "muay thai"],
+    aliases: ["martial", "martial arts", "lutas", "karate", "judô", "judo"],
     icon: "trophy",
     category: "combat",
     trackingCapabilities: { ...DURATION, supportsIntervals: true },
@@ -407,6 +414,206 @@ export const SPORT_CATALOG = [
     defaultOrder: 28,
   }),
   sport({
+    id: "sauna",
+    localizedName: { ptBR: "Sauna", en: "Sauna" },
+    aliases: ["sauna seca", "sauna a vapor", "steam room"],
+    icon: "flame",
+    category: "wellness",
+    trackingCapabilities: RECOVERY,
+    popularity: 72,
+    defaultOrder: 29,
+  }),
+  sport({
+    id: "hyrox",
+    localizedName: { ptBR: "HYROX", en: "HYROX" },
+    aliases: ["hydrox", "hy rox", "treino híbrido", "fitness race"],
+    icon: "trophy",
+    category: "functional",
+    trackingCapabilities: DURATION,
+    popularity: 75,
+    defaultOrder: 30,
+  }),
+  sport({
+    id: "cardio",
+    localizedName: { ptBR: "Cardio", en: "Cardio" },
+    aliases: ["aeróbico", "aerobic exercise", "cardiovascular"],
+    icon: "heart-pulse",
+    category: "cardio",
+    trackingCapabilities: DURATION,
+    popularity: 85,
+    defaultOrder: 31,
+  }),
+  sport({
+    id: "treadmill-running",
+    localizedName: { ptBR: "Corrida na Esteira", en: "Treadmill Running" },
+    aliases: ["esteira", "corrida indoor", "indoor running"],
+    icon: "move-right",
+    category: "machines",
+    trackingCapabilities: DURATION,
+    popularity: 74,
+    defaultOrder: 32,
+  }),
+  sport({
+    id: "spinning",
+    localizedName: { ptBR: "Spinning", en: "Indoor Cycling" },
+    aliases: ["bike indoor", "bicicleta ergométrica", "spin", "stationary bike"],
+    icon: "bike",
+    category: "machines",
+    trackingCapabilities: DURATION,
+    popularity: 73,
+    defaultOrder: 33,
+  }),
+  sport({
+    id: "powerlifting",
+    localizedName: { ptBR: "Powerlifting", en: "Powerlifting" },
+    aliases: ["levantamento de potência", "power lifting"],
+    icon: "dumbbell",
+    category: "strength",
+    trackingCapabilities: DURATION,
+    popularity: 61,
+    defaultOrder: 34,
+  }),
+  sport({
+    id: "weightlifting",
+    localizedName: { ptBR: "Levantamento Olímpico", en: "Olympic Weightlifting" },
+    aliases: ["lpo", "levantamento de peso olímpico", "halterofilismo"],
+    icon: "dumbbell",
+    category: "strength",
+    trackingCapabilities: DURATION,
+    popularity: 60,
+    defaultOrder: 35,
+  }),
+  sport({
+    id: "triathlon",
+    localizedName: { ptBR: "Triatlo", en: "Triathlon" },
+    aliases: ["triathlon", "triatlon", "triatlão"],
+    icon: "trophy",
+    category: "outdoor",
+    trackingCapabilities: DURATION,
+    popularity: 62,
+    defaultOrder: 36,
+  }),
+  sport({
+    id: "jump-rope",
+    localizedName: { ptBR: "Pular Corda", en: "Jump Rope" },
+    aliases: ["corda", "skipping rope"],
+    icon: "activity",
+    category: "cardio",
+    trackingCapabilities: DURATION,
+    popularity: 63,
+    defaultOrder: 37,
+  }),
+  sport({
+    id: "pickleball",
+    localizedName: { ptBR: "Pickleball", en: "Pickleball" },
+    aliases: ["pickle ball"],
+    icon: "racket",
+    category: "racket",
+    trackingCapabilities: DURATION,
+    popularity: 58,
+    defaultOrder: 38,
+  }),
+  sport({
+    id: "table-tennis",
+    localizedName: { ptBR: "Tênis de Mesa", en: "Table Tennis" },
+    aliases: ["pingue-pongue", "ping pong", "pingpong"],
+    icon: "racket",
+    category: "racket",
+    trackingCapabilities: DURATION,
+    popularity: 61,
+    defaultOrder: 39,
+  }),
+  sport({
+    id: "badminton",
+    localizedName: { ptBR: "Badminton", en: "Badminton" },
+    aliases: ["badmington", "shuttlecock"],
+    icon: "racket",
+    category: "racket",
+    trackingCapabilities: DURATION,
+    popularity: 55,
+    defaultOrder: 40,
+  }),
+  sport({
+    id: "handball",
+    localizedName: { ptBR: "Handebol", en: "Handball" },
+    aliases: ["handball", "handebol de quadra"],
+    icon: "circle-dot",
+    category: "sports",
+    trackingCapabilities: DURATION,
+    popularity: 58,
+    defaultOrder: 41,
+  }),
+  sport({
+    id: "footvolley",
+    localizedName: { ptBR: "Futevôlei", en: "Footvolley" },
+    aliases: ["fute vôlei", "futvolei", "foot volley"],
+    icon: "circle-dot",
+    category: "sports",
+    trackingCapabilities: DURATION,
+    popularity: 68,
+    defaultOrder: 42,
+  }),
+  sport({
+    id: "beach-volleyball",
+    localizedName: { ptBR: "Vôlei de Praia", en: "Beach Volleyball" },
+    aliases: ["volei de areia", "beach volley"],
+    icon: "circle-dot",
+    category: "sports",
+    trackingCapabilities: DURATION,
+    popularity: 66,
+    defaultOrder: 43,
+  }),
+  sport({
+    id: "jiu-jitsu",
+    localizedName: { ptBR: "Jiu-Jítsu", en: "Brazilian Jiu-Jitsu" },
+    aliases: ["bjj", "jiujitsu", "jiu jitsu brasileiro"],
+    icon: "trophy",
+    category: "combat",
+    trackingCapabilities: DURATION,
+    popularity: 72,
+    defaultOrder: 44,
+  }),
+  sport({
+    id: "muay-thai",
+    localizedName: { ptBR: "Muay Thai", en: "Muay Thai" },
+    aliases: ["boxe tailandês", "thai boxing"],
+    icon: "boxing-glove",
+    category: "combat",
+    trackingCapabilities: DURATION,
+    popularity: 68,
+    defaultOrder: 45,
+  }),
+  sport({
+    id: "surfing",
+    localizedName: { ptBR: "Surfe", en: "Surfing" },
+    aliases: ["surf", "surfboard"],
+    icon: "waves",
+    category: "water",
+    trackingCapabilities: DURATION,
+    popularity: 67,
+    defaultOrder: 46,
+  }),
+  sport({
+    id: "water-aerobics",
+    localizedName: { ptBR: "Hidroginástica", en: "Water Aerobics" },
+    aliases: ["hidro", "aqua aerobics", "aquagym"],
+    icon: "waves",
+    category: "water",
+    trackingCapabilities: DURATION,
+    popularity: 59,
+    defaultOrder: 47,
+  }),
+  sport({
+    id: "golf",
+    localizedName: { ptBR: "Golfe", en: "Golf" },
+    aliases: ["golf", "campo de golfe"],
+    icon: "circle-dot",
+    category: "sports",
+    trackingCapabilities: DURATION,
+    popularity: 52,
+    defaultOrder: 48,
+  }),
+  sport({
     id: "other",
     localizedName: { ptBR: "Outro", en: "Other" },
     aliases: ["other", "outro", "atividade"],
@@ -414,7 +621,7 @@ export const SPORT_CATALOG = [
     category: "other",
     trackingCapabilities: DURATION,
     popularity: 10,
-    defaultOrder: 29,
+    defaultOrder: 49,
   }),
 ] as const satisfies readonly SportDefinition[];
 
@@ -455,6 +662,19 @@ export function normalizeSportSearchText(value: string): string {
     .toLocaleLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+}
+
+export function findSportByName(value: string): SportDefinition | undefined {
+  const normalized = normalizeSportSearchText(value);
+  if (!normalized) return undefined;
+  const exact = SPORT_CATALOG.find((sport) =>
+    [sport.id, sport.localizedName.ptBR, sport.localizedName.en].some(
+      (name) => normalizeSportSearchText(name) === normalized,
+    ),
+  );
+  return exact ?? SPORT_CATALOG.find((sport) =>
+    sport.aliases.some((alias) => normalizeSportSearchText(alias) === normalized),
+  );
 }
 
 function searchableSportText(definition: SportDefinition): string {

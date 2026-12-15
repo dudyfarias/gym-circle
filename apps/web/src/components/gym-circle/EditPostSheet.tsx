@@ -30,6 +30,7 @@ import { getMediaFileType, isSupportedMediaFile } from "./mediaFileType";
 import type { MediaUploadProgress } from "./resumableUpload";
 import { MediaCaptionStrip } from "./composer/MediaCaptionStrip";
 import { moveMediaItem } from "./composer/mediaOrder";
+import { WorkoutTypePicker } from "./workout/WorkoutTypePicker";
 import type {
   EditPostInput,
   EnrichedCheckin,
@@ -87,19 +88,6 @@ type EditPostSheetProps = {
     onProgress?: (progress: MediaUploadProgress) => void,
   ) => Promise<string | UploadResult>;
 };
-
-// Workout types: value PT-BR é source-of-truth no DB.
-// key indexa o label i18n via postScreen.workoutType.options.{key}
-// (reutilizamos o mesmo namespace do composer).
-const workoutTypes: ReadonlyArray<{ key: string; value: string }> = [
-  { key: "none", value: "" },
-  { key: "musculacao", value: "Musculação" },
-  { key: "corrida", value: "Corrida" },
-  { key: "bike", value: "Bike" },
-  { key: "funcional", value: "Funcional" },
-  { key: "cardio", value: "Cardio" },
-  { key: "mobilidade", value: "Mobilidade" },
-];
 
 function normalizeSearch(value: string) {
   return value
@@ -186,7 +174,7 @@ export function EditPostSheet({
 }: EditPostSheetProps) {
   const { t } = useTranslation();
   const [caption, setCaption] = useState("");
-  const [workoutType, setWorkoutType] = useState("");
+  const [selectedWorkoutValues, setSelectedWorkoutValues] = useState<string[]>([]);
   const [friendQuery, setFriendQuery] = useState("");
   const [taggedUserIds, setTaggedUserIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
@@ -344,7 +332,9 @@ export function EditPostSheet({
     initializedForRef.current = targetKey;
     const id = window.setTimeout(() => {
       setCaption(post?.caption ?? "");
-      setWorkoutType(post?.workoutType ?? "");
+      setSelectedWorkoutValues(
+        post?.workoutTypes?.length ? post.workoutTypes : post?.workoutType ? [post.workoutType] : [],
+      );
       setFriendQuery("");
       setTaggedUserIds([]);
       setError(null);
@@ -448,8 +438,8 @@ export function EditPostSheet({
     try {
       const commonInput = {
         caption: caption.trim() ? caption.trim() : null,
-        workoutType: workoutType.trim() ? workoutType.trim() : null,
-        workoutTypes: workoutType.trim() ? [workoutType.trim()] : [],
+        workoutType: selectedWorkoutValues[0] ?? null,
+        workoutTypes: selectedWorkoutValues,
         gymId: selectedGym?.id ?? null,
         taggedUserIds:
           taggedUserIds.length > 0 ? taggedUserIds : undefined,
@@ -734,24 +724,12 @@ export function EditPostSheet({
             ) : null}
           </div>
 
-          <label className="block">
-            <span className="mb-1.5 block text-[12px] font-black uppercase text-white/52">
-              {t("editPost.workoutTypeLabel")}
-            </span>
-            <select
-              className="h-12 w-full rounded-[16px] border border-white/[0.08] bg-black/40 px-4 text-[15px] font-bold text-white outline-none"
-              onChange={(e) => setWorkoutType(e.target.value)}
-              value={workoutType}
-            >
-              {workoutTypes.map((type) => (
-                <option className="bg-black" key={type.key} value={type.value}>
-                  {type.key === "none"
-                    ? t("editPost.workoutTypeNone")
-                    : t(`postScreen.workoutType.options.${type.key}`)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <WorkoutTypePicker
+            emptyLabel={t("editPost.workoutTypeNone")}
+            onChange={setSelectedWorkoutValues}
+            title={t("editPost.workoutTypeLabel")}
+            values={selectedWorkoutValues}
+          />
 
           <div className="rounded-[22px] border border-white/[0.08] bg-white/[0.035] p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
