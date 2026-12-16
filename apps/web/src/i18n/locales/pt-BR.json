@@ -2034,6 +2034,23 @@
     "secretMystery": "Badge secreta",
     "secretHint": "Descubra como desbloquear"
   },
+  "rewind": {
+    "title": "Rewind {{year}}",
+    "days_one": "Dia de treino",
+    "days_other": "Dias de treino",
+    "streak": "Maior sequência",
+    "streakDays_one": "{{count}} dia",
+    "streakDays_other": "{{count}} dias",
+    "sport": "Modalidade mais praticada",
+    "noSport": "Sem modalidade registrada",
+    "through": "Até {{date}}",
+    "next": "Bora para {{year}}?",
+    "loading": "Carregando seu ano de treino…",
+    "loadError": "Não conseguimos carregar seu histórico agora.",
+    "share": "Compartilhar Rewind",
+    "download": "Salvar imagem do Rewind",
+    "shareError": "Não conseguimos compartilhar a imagem."
+  },
   "monthlyRecap": {
     "title": "Resumo do mês",
     "eyebrow": "Pronto para Instagram",

@@ -2034,6 +2034,23 @@
     "secretMystery": "Secret badge",
     "secretHint": "Figure out how to unlock"
   },
+  "rewind": {
+    "title": "Rewind {{year}}",
+    "days_one": "Training day",
+    "days_other": "Training days",
+    "streak": "Longest streak",
+    "streakDays_one": "{{count}} day",
+    "streakDays_other": "{{count}} days",
+    "sport": "Most practiced activity",
+    "noSport": "No activity type recorded",
+    "through": "Through {{date}}",
+    "next": "Ready for {{year}}?",
+    "loading": "Loading your year in training…",
+    "loadError": "We couldn't load your training history right now.",
+    "share": "Share Rewind",
+    "download": "Save Rewind image",
+    "shareError": "We couldn't share the image."
+  },
   "monthlyRecap": {
     "title": "Monthly recap",
     "eyebrow": "Instagram ready",

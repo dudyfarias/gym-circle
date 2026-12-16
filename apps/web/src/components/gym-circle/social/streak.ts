@@ -164,8 +164,8 @@ export function getConsistencyProgress(
  *   index 1 → Mês (meio)
  *   index 2 → Semana (mais próximo do avatar)
  */
-export function buildConsistencyRings(input: ConsistencyProgressInput) {
-  const progress = getConsistencyProgress(input);
+export function buildConsistencyRings(input: ConsistencyProgressInput, today?: Date) {
+  const progress = getConsistencyProgress(input, today);
 
   return [
     {

@@ -6,6 +6,7 @@ import {
   LifeBuoy,
   MapPin,
   MoreHorizontal,
+  RotateCcw,
   Pencil,
   ShieldCheck,
   Target,
@@ -31,6 +32,7 @@ import {
   shouldShowProfileCompletionNotice,
 } from "../social/profile";
 import type { EnrichedPost, EnrichedUser } from "../social/types";
+import { REWIND_YEAR } from "../social/annualRewind";
 import { TopBar } from "../TopBar";
 import { PersonalRecordsLauncher } from "../workout/PersonalRecordsLauncher";
 import { TrainerProfileSection } from "../trainer/TrainerProfileSection";
@@ -65,6 +67,7 @@ type ProfileScreenProps = {
   onOpenStory?: () => void;
   /** Sprint 3.5.3: abre o `MyCircleSheet` (gamificação rica). */
   onOpenMyCircle?: () => void;
+  onOpenRewind?: () => void;
   onOpenPost?: (postId: string) => void;
   onUseStreakRestore?: () => void | Promise<void>;
   /**
@@ -118,6 +121,7 @@ export function ProfileScreen({
   storyViewed,
   onOpenStory,
   onOpenMyCircle,
+  onOpenRewind,
   onOpenPost,
   onUseStreakRestore,
   onMarkContextualHintSeen,
@@ -233,6 +237,17 @@ export function ProfileScreen({
           }
         />
       </div>
+
+      {onOpenRewind && (
+        <button
+          className="gc-pressable mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-[var(--gc-brand)]/30 bg-[var(--gc-brand)]/8 px-3 text-sm font-bold text-[var(--gc-brand)]"
+          onClick={onOpenRewind}
+          type="button"
+        >
+          <RotateCcw aria-hidden="true" size={17} />
+          {t("rewind.title", { year: REWIND_YEAR })}
+        </button>
+      )}
 
       <TrainerProfileSection
         isOwnProfile

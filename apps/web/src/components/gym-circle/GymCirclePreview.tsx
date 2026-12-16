@@ -20,6 +20,11 @@ import {
 } from "@gym-circle/core";
 import { RefreshCw } from "lucide-react";
 import { AnnouncementOverlay } from "./AnnouncementOverlay";
+import {
+  isRewindAvailable, isRewindPromptSeason, REWIND_ID, rewindThroughDate,
+  type RewindHistory,
+} from "./social/annualRewind";
+import { isAnnouncementDismissedLocally, persistAnnouncementDismissal } from "./social/announcements";
 import { ToastFeedback, WorkoutDetailOverlay } from "./design-system";
 import { IntegrateWorkoutSheet } from "./IntegrateWorkoutSheet";
 import { HealthKitImportSheet } from "./workout/HealthKitImportSheet";
@@ -88,6 +93,10 @@ import { markPerf, measurePerf } from "./performance";
 
 const ChatScreen = dynamic(
   () => import("./screens/ChatScreen").then((module) => module.ChatScreen),
+  { ssr: false },
+);
+const YearRewind = dynamic(
+  () => import("./YearRewind").then((module) => module.YearRewind),
   { ssr: false },
 );
 const PostScreen = dynamic(
@@ -236,6 +245,7 @@ const PULL_REFRESH_THRESHOLD = 72;
 
 type GymCirclePreviewProps = {
   social: SocialBundle;
+  isDemo?: boolean;
   onUploadImage?: (
     file: File,
     onProgress?: (progress: MediaUploadProgress) => void,
@@ -257,6 +267,7 @@ type GymCirclePreviewProps = {
 
 export function GymCirclePreview({
   social,
+  isDemo = false,
   onUploadImage,
   onUploadChatImage,
   onUploadAvatar,
@@ -371,6 +382,8 @@ export function GymCirclePreview({
   }, []);
   const [monthlyRecapOpen, setMonthlyRecapOpen] = useState(false);
   const [now, setNow] = useState(() => new Date());
+  const [openRewindFor, setOpenRewindFor] = useState<string | null>(null);
+  const [dismissedRewindFor, setDismissedRewindFor] = useState<string | null>(null);
   const [postMenuId, setPostMenuId] = useState<string | null>(null);
   const [entryMenuTarget, setEntryMenuTarget] = useState<{
     kind: "checkin" | "activity";
@@ -1611,6 +1624,51 @@ export function GymCirclePreview({
     [currentUserPosts, social.currentUser.id],
   );
 
+  const rewindUserId = social.currentUser.id;
+  const rewindSeen = social.currentUser.contextualHintsSeen;
+  const rewindReady = isDemo || (rewindSeen !== undefined && !social.homeLoading && social.currentUser.accountStatus === "active");
+  const canOpenRewind = rewindReady && isRewindAvailable(now);
+  const rewindOpen = canOpenRewind && openRewindFor === rewindUserId;
+  const rewindAutoAllowed = canOpenRewind && isRewindPromptSeason(now) &&
+    activeScreen === "feed" && !workoutSessionActive && !workoutOpen &&
+    !social.selectedStory && !confirmIntent && !profileOpenId &&
+    !postDetailFullId && !searchOpen && !notificationsOpen && !createHubOpen &&
+    celebrationQueue.length === 0;
+  const seenRewind = Boolean(rewindSeen?.[REWIND_ID]);
+  const markRewindSeen = services.profiles.markContextualHintSeen;
+  const demoRewindHistory = useMemo<RewindHistory | undefined>(() => isDemo ? ({
+    dates: social.currentUser.workoutDays,
+    workouts: currentUserAuthoredPosts.map((post) => ({
+      date: post.workoutDate,
+      types: post.workoutTypes?.length ? post.workoutTypes : [post.workoutType],
+    })),
+  }) : undefined, [currentUserAuthoredPosts, isDemo, social.currentUser.workoutDays]);
+
+  useEffect(() => {
+    if (!rewindAutoAllowed || rewindOpen || seenRewind || dismissedRewindFor === rewindUserId) return;
+    const timer = window.setTimeout(() => {
+      try {
+        if (isAnnouncementDismissedLocally(window.localStorage, rewindUserId, REWIND_ID)) return;
+      } catch {
+        // Storage may be disabled in private sessions.
+      }
+      setOpenRewindFor(rewindUserId);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [dismissedRewindFor, rewindAutoAllowed, rewindOpen, rewindUserId, seenRewind]);
+
+  const openRewind = useCallback(() => setOpenRewindFor(rewindUserId), [rewindUserId]);
+  function closeRewind() {
+    setOpenRewindFor(null);
+    setDismissedRewindFor(rewindUserId);
+    try {
+      persistAnnouncementDismissal(window.localStorage, rewindUserId, REWIND_ID);
+    } catch {
+      // The in-memory dismissal still applies during this session.
+    }
+    if (!isDemo) void markRewindSeen(rewindUserId, REWIND_ID).catch(() => {});
+  }
+
   // Assinatura por VALOR para o pipeline de achievements. O selector social
   // recria `currentUser` e pode recriar os arrays de posts/desafios mesmo sem
   // mudança de conteúdo; usar essas referências como deps fazia os effects de
@@ -2432,6 +2490,7 @@ export function GymCirclePreview({
             // reportado pelo user no smoke iPhone.
             onOpenPost={openPostDetailFull}
             onOpenMyCircle={() => openMyCircle(social.currentUser.id)}
+            onOpenRewind={canOpenRewind ? openRewind : undefined}
             onUseStreakRestore={social.actions.useStreakRestore}
             onDismissProfileCompletionNotice={
               social.actions.dismissProfileCompletionNotice
@@ -2624,6 +2683,8 @@ export function GymCirclePreview({
     }
   }, [
     activeScreen,
+    canOpenRewind,
+    openRewind,
     checkinTargetGymId,
     composerActivity,
     composerWorkoutDate,
@@ -3512,10 +3573,19 @@ export function GymCirclePreview({
             }
           />
           <ToastFeedback feedback={social.feedback} />
-          <AnnouncementOverlay
+          {!rewindOpen && <AnnouncementOverlay
             currentUserId={social.currentUser?.id}
             seen={social.currentUser?.contextualHintsSeen}
-          />
+          />}
+          {rewindOpen && (
+            <YearRewind
+              demoHistory={demoRewindHistory}
+              key={`${rewindUserId}:${rewindThroughDate(now)}`}
+              onClose={closeRewind}
+              through={rewindThroughDate(now)}
+              user={social.currentUser}
+            />
+          )}
         </div>
       </main>
     </SearchSheetProvider>

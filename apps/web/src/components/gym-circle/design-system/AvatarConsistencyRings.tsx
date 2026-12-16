@@ -34,7 +34,8 @@ import type { EnrichedUser } from "../social/types";
  */
 
 type AvatarConsistencyRingsProps = {
-  user: EnrichedUser;
+  user: Pick<EnrichedUser, "id" | "name" | "avatarUrl" | "accent" | "workoutsThisWeek" | "workoutsThisMonth" | "activeDaysCount">;
+  asOf?: Date;
   size?: number;
   hasStory?: boolean;
   storyViewed?: boolean;
@@ -45,6 +46,7 @@ type AvatarConsistencyRingsProps = {
 
 export function AvatarConsistencyRings({
   user,
+  asOf,
   size = 180,
   hasStory = false,
   storyViewed = false,
@@ -61,12 +63,12 @@ export function AvatarConsistencyRings({
     [user.workoutsThisWeek, user.workoutsThisMonth, user.activeDaysCount],
   );
   const rings = useMemo(
-    () => buildConsistencyRings(consistencyInput),
-    [consistencyInput],
+    () => buildConsistencyRings(consistencyInput, asOf),
+    [consistencyInput, asOf],
   );
   const progress = useMemo(
-    () => getConsistencyProgress(consistencyInput),
-    [consistencyInput],
+    () => getConsistencyProgress(consistencyInput, asOf),
+    [consistencyInput, asOf],
   );
 
   const center = size / 2;
@@ -113,14 +115,8 @@ export function AvatarConsistencyRings({
     onTap();
   }
 
-  return (
-    <button
-      aria-label={computedAriaLabel}
-      className="gc-pressable relative shrink-0 rounded-full"
-      onClick={handleTap}
-      style={{ width: size, height: size }}
-      type="button"
-    >
+  const content = (
+    <>
       <svg
         aria-hidden="true"
         className="absolute inset-0 overflow-visible"
@@ -257,6 +253,17 @@ export function AvatarConsistencyRings({
           </div>
         )}
       </div>
+    </>
+  );
+
+  const style = { width: size, height: size };
+  return onTap ? (
+    <button aria-label={computedAriaLabel} className="gc-pressable relative shrink-0 rounded-full" onClick={handleTap} style={style} type="button">
+      {content}
     </button>
+  ) : (
+    <div aria-label={computedAriaLabel} className="relative shrink-0 rounded-full" role="img" style={style}>
+      {content}
+    </div>
   );
 }
